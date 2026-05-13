@@ -1,0 +1,170 @@
+================================================================
+PROMPTS USED IN CURSOR AI — ekantipur.com Scraper Project
+
+Tool: Cursor IDE (Free Plan)
+Project: Playwright-based web scraper for ekantipur.com
+================================================================
+
+NOTE ON WORKFLOW:
+  - AI chat was only used for focused, specific tasks.
+
+----------------------------------------------------------------
+PROMPT 1 — Script Skeleton
+----------------------------------------------------------------
+Context: After manually inspecting ekantipur.com with DevTools and
+identifying the key selectors, I asked Cursor for a skeleton.
+
+My Prompt:
+  "Give me a Python Playwright async script skeleton with two
+   async functions: scrape_entertainment(page) and
+   scrape_cartoon(page). Include a main() that launches Chromium
+   headless, calls both, and writes results to output.json.
+   No implementation yet — just structure with docstrings."
+
+What Cursor gave:
+  - async_playwright context manager pattern
+  - Two stub functions with docstrings
+  - json.dump call at the end
+  - Proper if __name__ == "__main__" guard
+
+----------------------------------------------------------------
+PROMPT 2 — Entertainment Section Extraction Logic
+----------------------------------------------------------------
+Context: I had already inspected the live page and noted the
+selector: "div.category div.category-inner-wrapper". I pasted
+a small HTML snippet from DevTools.
+
+MY Prompt:
+  "Here is the HTML structure of one article card from
+   ekantipur.com/entertainment:
+
+   <div class='category-inner-wrapper'>
+     <div class='category-description'>
+       <h2><a href='/path'>Title here</a></h2>
+       <div class='author-name'><p><a>Author Name</a></p></div>
+     </div>
+     <div class='category-image'>
+       <a><figure><img data-src='https://...' /></figure></a>
+     </div>
+   </div>
+
+   Write the inside of scrape_entertainment(page) to extract
+   title, url, author, and image_url for the top 5 cards.
+   Use query_selector_all on 'div.category div.category-inner-wrapper'.
+   Handle missing elements gracefully with None fallbacks."
+
+What Cursor gave:
+  - card loop with [:5] slice
+  - query_selector for h2 a and h3 a (fallback)
+  - best_img_src helper suggestion for data-src vs src priority
+  - author text cleanup with re.sub
+
+----------------------------------------------------------------
+PROMPT 3 — Image Lazy-Load Handling
+----------------------------------------------------------------
+Context: First run showed image_url was empty. I printed
+first_card.inner_html() and saw images use data-src, not src.
+
+My Prompt:
+  "My Playwright scraper returns empty image_url. The img tag
+   uses data-src instead of src for lazy loading. Write a small
+   helper function best_img_src(attrs: dict) -> str that checks
+   keys in this order: data-src, data-lazy-src, data-original,
+   src — and returns the first non-empty, non-base64 value."
+
+
+What Cursor gave:
+  The exact best_img_src() function now in the final script.
+
+----------------------------------------------------------------
+PROMPT 4 — Cartoon Section: Multiple URL Fallback Strategy
+----------------------------------------------------------------
+Context: /cartoon URL worked but I wasn't sure it would always
+exist. I wanted a resilient approach.
+
+My Prompt:
+  "My scrape_cartoon(page) needs to try multiple URLs in order:
+   /cartoon, /byangya-chitra, /opinion/cartoon, and the homepage.
+   For each, navigate and call a helper _extract_cartoon_from_page().
+   If HTTP status >= 400, skip. Return the first successful result.
+   Show only the outer loop function, not the helper."
+
+What Cursor gave:
+  The candidate_urls loop with HTTP status check and try/except
+  now in scrape_cartoon().
+
+----------------------------------------------------------------
+PROMPT 5 — Cartoon Card Parser Helper
+----------------------------------------------------------------
+Prompt:
+  "Write _parse_cartoon_card(el, is_widget=False) -> dict | None
+   that extracts title, url, image_url, author from a Playwright
+   element handle. Try these title selectors in order:
+   h2 a, h3 a, h4 a, .title a, figcaption. For image use
+   best_img_src() on data-src/src attrs. Return None if both
+   image_url and title are empty."
+
+What Cursor gave:
+  The _parse_cartoon_card() function used in the final script.
+
+----------------------------------------------------------------
+PROMPT 6 — Error Handling in main()
+----------------------------------------------------------------
+Context: Script was crashing entirely if one task failed.
+
+Prompt:
+  "Wrap both task calls in my main() function with try/except.
+   On exception, print the traceback and assign an empty list
+   (entertainment) or empty dict with None fields (cartoon).
+   Show only the try/except blocks, not the whole function."
+
+What Cursor gave:
+  The try/except blocks with traceback.print_exc() now in main().
+
+----------------------------------------------------------------
+PROMPT 7 — Resource Blocking for Performance (Ctrl+K inline edit)
+----------------------------------------------------------------
+Context: Selected the browser.new_context() block in the editor,
+pressed Ctrl+K (inline edit, more token-efficient than chat).
+
+Inline Prompt (Ctrl+K):
+  "Add a page.route() call after context creation to abort
+   requests for mp4, mp3, woff, woff2, ttf, otf, gif files."
+
+What Cursor gave:
+  The await page.route("**/*.{mp4,...}", lambda ...) line.
+
+----------------------------------------------------------------
+PROMPT 8 — Final Review / Sanity Check
+----------------------------------------------------------------
+Prompt:
+  "Review this function signature and docstring only (not full
+   implementation). Does scrape_entertainment correctly handle
+   the case where fewer than 5 cards exist on the page?"
+
+What Cursor gave:
+  Confirmed cards[:5] is safe on shorter lists. No code change
+  needed. (Used ~20 tokens — intentionally a cheap check.)
+
+
+================================================================
+WHAT I DID WITHOUT CURSOR (manual / zero tokens)
+================================================================
+
+- Installed uv, Playwright, Chromium via terminal commands
+- Opened https://ekantipur.com in Chrome with DevTools (F12)
+- Used Element Inspector (Ctrl+Shift+C) to find:
+    • Entertainment URL → https://ekantipur.com/entertainment
+    • Article container → div.category div.category-inner-wrapper
+    • Title selector   → div.category-description h2 a
+    • Author selector  → div.author-name a
+    • Image selector   → div.category-image img[data-src]
+    • Cartoon URL      → https://ekantipur.com/cartoon
+- Used page.pause() and page.screenshot() for debugging
+- Used print(first_card.inner_html()) to inspect live structure
+- Used Tab autocomplete for variable names and method chains
+- Read playwright.dev/python/docs for API reference
+
+================================================================
+END OF PROMPTS LOG
+================================================================
