@@ -16,9 +16,6 @@ Setup (first time only):
     uv run playwright install chromium
 """
 
-# /// script
-# dependencies = ["playwright"]
-# ///
 
 import asyncio
 import json
@@ -149,116 +146,70 @@ async def scrape_entertainment(page: Page) -> list:
 # ─────────────────────────────────────────────────────────────────────────────
 # Task 2 — Cartoon of the Day
 # ─────────────────────────────────────────────────────────────────────────────
-
 async def scrape_cartoon(page: Page) -> dict:
     """
-    Find the Cartoon of the Day (व्यंग्यचित्र).
-
-    ekantipur uses /cartoon as the dedicated section.
-    Each cartoon card follows the same .category structure as news cards.
+    Scrape the latest cartoon from https://ekantipur.com/cartoon
+    
+    HTML structure:
+        div.cartoon-wrapper
+            div.cartoon-header > h4          ← title
+            div.cartoon-image > figure > a > img.loaded  ← image (src attribute)
+            div.cartoon-description > p      ← "कार्टुनिष्ट: अविन"
     """
-    empty = {"title": None, "url": "", "image_url": "", "author": None}
+    empty = {"title": None, "image_url": "", "author": None}
+    
+    print(f"  → Loading: https://ekantipur.com/cartoon")
+    try:
+        await page.goto("https://ekantipur.com/cartoon", wait_until="domcontentloaded", timeout=TIMEOUT)
+    except Exception as e:
+        print(f"  ✗ Failed to load cartoon page: {e}")
+        return empty
 
-    candidate_urls = [
-        f"{BASE_URL}/cartoon",
-        f"{BASE_URL}/byangya-chitra",
-        f"{BASE_URL}/opinion/cartoon",
-        BASE_URL,  # homepage — sometimes has a cartoon widget
-    ]
+    # Wait for cartoon cards
+    try:
+        await page.wait_for_selector("div.cartoon-wrapper", timeout=8_000)
+    except PlaywrightTimeout:
+        print("  ⚠ Timed out waiting for cartoon cards")
+        return empty
 
-    for url in candidate_urls:
-        print(f"  → Trying: {url}")
-        try:
-            resp = await page.goto(url, wait_until="domcontentloaded", timeout=TIMEOUT)
-            if resp and resp.status >= 400:
-                print(f"  ⚠ HTTP {resp.status} — skipping")
-                continue
-        except Exception as e:
-            print(f"  ⚠ Navigation failed: {e}")
-            continue
+    # Get first (most recent) cartoon card
+    card = await page.query_selector("div.cartoon-wrapper")
+    if not card:
+        print("  ⚠ No cartoon card found")
+        return empty
 
-        result = await _extract_cartoon_from_page(page, url)
-        if result:
-            return result
+    # ── Title from .cartoon-header h4 ─────────────────────────────────────
+    title = None
+    title_el = await card.query_selector("div.cartoon-header h4")
+    if title_el:
+        title = (await title_el.inner_text()).strip() or None
 
-    print("  ⚠ Cartoon not found anywhere — returning empty")
-    return empty
-
-
-async def _extract_cartoon_from_page(page: Page, source_url: str) -> dict | None:
-    """
-    Look for cartoon content on the currently loaded page.
-
-    Two strategies:
-      A) Dedicated /cartoon page → grab first .category-inner-wrapper card
-      B) Homepage widget → find section with heading containing 'व्यंग्य'
-    """
-
-    # ── Strategy A: dedicated cartoon listing page ─────────────────────────
-    if "/cartoon" in source_url or "/byangya" in source_url:
-        card = await page.query_selector("div.category div.category-inner-wrapper")
-        if card:
-            return await _parse_cartoon_card(card)
-
-    # ── Strategy B: search for व्यंग्यचित्र heading anywhere on page ──────
-    headings = await page.query_selector_all("h1, h2, h3, h4, .section-title, .widget-title, .title-bar")
-    for h in headings:
-        text = (await h.inner_text()).strip()
-        if "व्यंग्य" in text or "cartoon" in text.lower():
-            # Walk up to a container that might hold the image
-            container = await h.evaluate_handle(
-                "el => el.closest('section, .widget, .sidebar-block, .cartoon-block, .block') "
-                "     || el.parentElement"
-            )
-            if container:
-                return await _parse_cartoon_card(container, is_widget=True)
-
-    return None
-
-
-async def _parse_cartoon_card(el, is_widget: bool = False) -> dict | None:
-    """Extract title, url, image_url, author from a cartoon card element."""
-
-    # Title
-    title, article_url = None, ""
-    for sel in ["h2 a", "h3 a", "h4 a", ".title a", "a.title", "figcaption", ".caption"]:
-        title_el = await el.query_selector(sel)
-        if title_el:
-            title = (await title_el.inner_text()).strip() or None
-            href  = await title_el.get_attribute("href")
-            if href:
-                article_url = make_absolute(href)
-            if title:
-                break
-
-    # Image
+    # ── Image — prefer img.loaded src, fallback to img.lazy data-src ──────
     image_url = ""
-    img_el = await el.query_selector("img")
+    img_el = await card.query_selector("div.cartoon-image img")
     if img_el:
-        attrs = {}
-        for attr in ("data-src", "data-lazy-src", "data-original", "src"):
+        # loaded images use src directly; lazy ones use data-src
+        for attr in ("src", "data-src", "data-lazy-src", "data-original"):
             val = await img_el.get_attribute(attr)
-            if val:
-                attrs[attr] = val
-        image_url = best_img_src(attrs)
-
-    # Author / cartoonist
-    author = None
-    for sel in [".author-name a", ".reporter a", ".cartoonist", ".byline", "span.author"]:
-        auth_el = await el.query_selector(sel)
-        if auth_el:
-            raw = (await auth_el.inner_text()).strip()
-            author = re.sub(r"^(by|कार्टुनिस्ट|रेखाङ्कन|लेखक)[:\s]+", "", raw, flags=re.IGNORECASE).strip() or None
-            if author:
+            if val and "data:image" not in val:
+                image_url = make_absolute(val)
                 break
 
-    if image_url or title:
-        print(f"  ✓ Cartoon: {title}")
-        return {"title": title, "url": article_url, "image_url": image_url, "author": author}
+    # ── Author from .cartoon-description p ────────────────────────────────
+    # Text format: "कार्टुनिष्ट: अविन" or "कार्टुनिष्ट: "
+    author = None
+    desc_el = await card.query_selector("div.cartoon-description p")
+    if desc_el:
+        raw = (await desc_el.inner_text()).strip()
+        # Strip the "कार्टुनिष्ट: " prefix
+        cleaned = re.sub(r"^कार्टुनिष्ट\s*:\s*", "", raw).strip()
+        author = cleaned if cleaned else None
 
-    return None
+    print(f"  ✓ Title: {title}")
+    print(f"  ✓ Image: {image_url[:60]}...")
+    print(f"  ✓ Author: {author}")
 
-
+    return {"title": title, "image_url": image_url, "author": author}
 # ─────────────────────────────────────────────────────────────────────────────
 # Main
 # ─────────────────────────────────────────────────────────────────────────────
