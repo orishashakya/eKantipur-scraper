@@ -1,6 +1,13 @@
 {
   "entertainment_news": [
     {
+      "title": "कान्समा फेसन स्टेटमेन्ट : विवादले निम्त्याएकाे ‘ड्रेस कोड’ को नियम",
+      "url": "https://ekantipur.com/entertainment/2026/05/14/fashion-statement-at-cannes-the-controversial-dress-code-rule-08-34.html",
+      "image_url": "https://assets-cdn-api.ekantipur.com/thumb.php?src=https://assets-cdn.ekantipur.com/uploads/source/news/kantipur/2026/third-party/julia-roberts-2016-1452026102041-1452026120535-1000x0.jpg&w=701&h=0",
+      "category": "मनोरञ्जन",
+      "author": "एजेन्सी"
+    },
+    {
       "title": "‘गरिबको चमेली’ : बालेनले गाए, बालेनतिरै फर्कियो",
       "url": "https://ekantipur.com/entertainment/2026/05/12/song-chameli-balen-is-heavy-27-14.html",
       "image_url": "https://assets-cdn-api.ekantipur.com/thumb.php?src=https://assets-cdn.ekantipur.com/uploads/source/news/kantipur/2026/miscellaneous/sukumbashiprotestatmaitighar202605084266-1252026110024-1000x0.jpg&w=701&h=0",
@@ -27,19 +34,11 @@
       "image_url": "https://assets-cdn-api.ekantipur.com/thumb.php?src=https://assets-cdn.ekantipur.com/uploads/source/news/kantipur/2026/rooney-mara-cannes-051625-7b45cee2c0e3462ea85b82298e403bd6-1152026102434-1000x0.jpg&w=701&h=0",
       "category": "मनोरञ्जन",
       "author": "इकान्तिपुर डेस्क"
-    },
-    {
-      "title": "‘सर्ट फिल्म डेभलपमेन्ट ल्याब’मा ६ प्रोजेक्ट छनोट",
-      "url": "https://ekantipur.com/entertainment/2026/05/09/6-projects-selected-for-short-film-development-lab-34-19.html",
-      "image_url": "https://assets-cdn-api.ekantipur.com/thumb.php?src=https://assets-cdn.ekantipur.com/uploads/source/news/kantipur/2026/entertainment/6849380659551497904486664118695711161960718n-0952026064840-1000x0.jpg&w=701&h=0",
-      "category": "मनोरञ्जन",
-      "author": "कान्तिपुर संवाददाता"
     }
   ],
   "cartoon_of_the_day": {
-    "title": "क्षत–विक्षत पुराना दलहरू",
-    "url": "https://ekantipur.com/opinion/2026/05/13/corrupted-old-parties-53-22.html",
-    "image_url": "https://assets-cdn-api.ekantipur.com/thumb.php?src=https://assets-cdn.ekantipur.com/uploads/source/news/kantipur/2026/third-party/thiree-1352026070741-1000x0.jpg&w=701&h=0",
-    "author": "चन्द्रकिशोर"
+    "title": null,
+    "image_url": "https://assets-cdn-api.ekantipur.com/thumb.php?src=https://assets-cdn.ekantipur.com/uploads/source/news/kantipur/2022/third-party/editorial-cartoon-kantipur-830130-1352026064155-1000x0.jpg&w=601&h=0",
+    "author": "गजब छ बा! -"
   }
 }
